@@ -1,0 +1,65 @@
+[package]
+name = "tacticalapi-rs"
+version = "0.1.0"
+edition = "2021"
+description = "Trait-based Rust client for Rheinmetall's TacticalAPI (situational awareness gRPC interface)"
+license = "EPL-2.0 OR BSD-3-Clause"
+rust-version = "1.75"
+
+[features]
+default = ["grpc"]
+# Native HTTP/2 gRPC transport (tonic over h2). Use this for service-to-service
+# links inside an air-gapped network segment.
+grpc = ["tonic/transport"]
+# gRPC-Web transport, matching the reference C# test client (Grpc.Net.Client.Web).
+# Needed when TacticalAPI is fronted by a web proxy/gateway that only speaks
+# grpc-web (e.g. a browser-facing C4I frontend on the same segment).
+grpc-web = [
+  "grpc",
+  "dep:tonic-web",
+  "dep:tower",
+  "dep:hyper-util",
+  "dep:http",
+]
+# Derive serde (and JSON Schema) on the friendly domain types in `domain::*`.
+# Off by default: the wire format is protobuf, this is purely for logging,
+# config fixtures, or feeding domain objects into e.g. code-atlas / Qdrant.
+serde = ["dep:serde"]
+schema = ["serde", "dep:schemars"]
+
+[dependencies]
+tonic = { version = "0.12", default-features = false, features = ["codegen", "prost"] }
+tonic-web = { version = "0.12", optional = true }
+prost = "0.13"
+prost-types = "0.13"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time"] }
+tokio-stream = "0.1"
+futures-core = "0.3"
+async-trait = "0.1"
+thiserror = "2"
+tracing = "0.1"
+typed-builder = "0.20"
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+strum = { version = "0.26", features = ["derive"] }
+bytes = "1"
+http-body = "1"
+serde = { version = "1", features = ["derive"], optional = true }
+schemars = { version = "0.8", optional = true }
+tower = { version = "0.5", default-features = false, features = ["util"], optional = true }
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "http2", "tokio"], optional = true }
+http = { version = "1", optional = true }
+
+[build-dependencies]
+tonic-build = "0.12"
+# Vendors and builds protoc so this compiles reproducibly on an air-gapped
+# build host without a system-wide protobuf-compiler package.
+protobuf-src = "2"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["full"] }
+tracing-subscriber = "0.3"
+
+[[example]]
+name = "print_situation"
+required-features = ["grpc"]
